@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/ivania_models.dart';
 import 'phone_tools.dart';
@@ -43,7 +43,7 @@ class IvaniaBrain {
             'parameters': {
               'type': 'object',
               'properties': {
-                'titulo': {'type': 'string', 'description': 'Descripción de la tarea'}
+                'titulo': {'type': 'string', 'description': 'DescripciÃ³n de la tarea'}
               },
               'required': ['titulo'],
             },
@@ -57,7 +57,7 @@ class IvaniaBrain {
             'parameters': {
               'type': 'object',
               'properties': {
-                'texto': {'type': 'string', 'description': 'Palabra clave o título de la tarea'}
+                'texto': {'type': 'string', 'description': 'Palabra clave o tÃ­tulo de la tarea'}
               },
               'required': ['texto'],
             },
@@ -67,7 +67,7 @@ class IvaniaBrain {
           'type': 'function',
           'function': {
             'name': 'consultar_clima',
-            'description': 'Consulta el clima actual en una ciudad o región.',
+            'description': 'Consulta el clima actual en una ciudad o regiÃ³n.',
             'parameters': {
               'type': 'object',
               'properties': {
@@ -81,11 +81,11 @@ class IvaniaBrain {
           'type': 'function',
           'function': {
             'name': 'buscar_internet',
-            'description': 'Busca información en internet y Wikipedia en tiempo real.',
+            'description': 'Busca informaciÃ³n en internet y Wikipedia en tiempo real.',
             'parameters': {
               'type': 'object',
               'properties': {
-                'consulta': {'type': 'string', 'description': 'Qué buscar'}
+                'consulta': {'type': 'string', 'description': 'QuÃ© buscar'}
               },
               'required': ['consulta'],
             },
@@ -95,11 +95,11 @@ class IvaniaBrain {
           'type': 'function',
           'function': {
             'name': 'llamar_telefono',
-            'description': 'Abre el marcador del teléfono para llamar a un número.',
+            'description': 'Abre el marcador del telÃ©fono para llamar a un nÃºmero.',
             'parameters': {
               'type': 'object',
               'properties': {
-                'numero': {'type': 'string', 'description': 'Número de teléfono'}
+                'numero': {'type': 'string', 'description': 'NÃºmero de telÃ©fono'}
               },
               'required': ['numero'],
             },
@@ -113,7 +113,7 @@ class IvaniaBrain {
             'parameters': {
               'type': 'object',
               'properties': {
-                'numero': {'type': 'string', 'description': 'Número opcional con código de país'},
+                'numero': {'type': 'string', 'description': 'NÃºmero opcional con cÃ³digo de paÃ­s'},
                 'mensaje': {'type': 'string', 'description': 'Texto del mensaje'}
               },
               'required': ['mensaje'],
@@ -124,11 +124,11 @@ class IvaniaBrain {
           'type': 'function',
           'function': {
             'name': 'abrir_mapa',
-            'description': 'Abre Google Maps buscando un lugar o dirección.',
+            'description': 'Abre Google Maps buscando un lugar o direcciÃ³n.',
             'parameters': {
               'type': 'object',
               'properties': {
-                'lugar': {'type': 'string', 'description': 'Dirección o lugar'}
+                'lugar': {'type': 'string', 'description': 'DirecciÃ³n o lugar'}
               },
               'required': ['lugar'],
             },
@@ -138,11 +138,11 @@ class IvaniaBrain {
           'type': 'function',
           'function': {
             'name': 'abrir_web',
-            'description': 'Abre una página web o una búsqueda en el navegador del teléfono.',
+            'description': 'Abre una pÃ¡gina web o una bÃºsqueda en el navegador del telÃ©fono.',
             'parameters': {
               'type': 'object',
               'properties': {
-                'destino': {'type': 'string', 'description': 'URL o búsqueda'}
+                'destino': {'type': 'string', 'description': 'URL o bÃºsqueda'}
               },
               'required': ['destino'],
             },
@@ -152,7 +152,7 @@ class IvaniaBrain {
           'type': 'function',
           'function': {
             'name': 'copiar_portapapeles',
-            'description': 'Copia un borrador o texto útil al portapapeles del teléfono.',
+            'description': 'Copia un borrador o texto Ãºtil al portapapeles del telÃ©fono.',
             'parameters': {
               'type': 'object',
               'properties': {
@@ -188,7 +188,7 @@ class IvaniaBrain {
       }
       return 'Error ${res.statusCode}: revisa tu clave NVIDIA o el modelo.';
     } catch (e) {
-      return 'Error de conexión: $e';
+      return 'Error de conexiÃ³n: $e';
     }
   }
 
@@ -205,29 +205,27 @@ class IvaniaBrain {
     if (apiKey.isEmpty) {
       return BrainReply(
         text:
-            'Todavía no tengo tu clave de NVIDIA conectada. Toca el ícono de Ajustes arriba a la derecha, pega tu clave nvapi-... y dale a Guardar.',
+            'TodavÃ­a no tengo tu clave de NVIDIA conectada. Toca el Ã­cono de Ajustes arriba a la derecha, pega tu clave nvapi-... y dale a Guardar.',
       );
     }
 
     final model = await storage.getModel();
     final now = DateTime.now();
     final memText = memories.isEmpty
-        ? 'Ninguno todavía.'
-        : memories.map((m) => '- ${m.text}').join('
-');
+        ? 'Ninguno todavÃ­a.'
+        : memories.map((m) => '- ${m.text}').join('\n');
     final openTasks = tasks.where((t) => !t.done).toList();
     final taskText = openTasks.isEmpty
         ? 'Sin pendientes abiertos.'
-        : openTasks.map((t) => '- ${t.title}').join('
-');
+        : openTasks.map((t) => '- ${t.title}').join('\n');
 
     final systemPrompt = '''
-Eres Ivania, la asistente personal inteligente de voz de Ivan en su teléfono Android (OnePlus).
+Eres Ivania, la asistente personal inteligente de voz de Ivan en su telÃ©fono Android (OnePlus).
 Fecha y hora local actual: ${now.toLocal().toString().substring(0, 16)}.
 
 Personalidad:
-- Habla siempre en español natural, directo, cercano y claro (estilo Jarvis: resolutiva, leal, cero rodeos).
-- Tus respuestas se leen en voz alta, así que sé concisa (2 a 4 frases claras salvo que Ivan pida una explicación larga) y evita símbolos raros de Markdown.
+- Habla siempre en espaÃ±ol natural, directo, cercano y claro (estilo Jarvis: resolutiva, leal, cero rodeos).
+- Tus respuestas se leen en voz alta, asÃ­ que sÃ© concisa (2 a 4 frases claras salvo que Ivan pida una explicaciÃ³n larga) y evita sÃ­mbolos raros de Markdown.
 - Usa tus herramientas reales cuando Ivan te pida recordar algo, anotar/completar pendientes, ver el clima, buscar en internet, llamar, mandar WhatsApp, abrir Maps, abrir una web o copiar un texto.
 
 Memoria permanente de Ivan:
@@ -275,7 +273,7 @@ $taskText
       if (firstRes.statusCode != 200) {
         return BrainReply(
           text:
-              'NVIDIA devolvió código ${firstRes.statusCode}. Puede haber cola en el servidor gratis; inténtalo de nuevo en unos segundos.',
+              'NVIDIA devolviÃ³ cÃ³digo ${firstRes.statusCode}. Puede haber cola en el servidor gratis; intÃ©ntalo de nuevo en unos segundos.',
         );
       }
 
@@ -296,7 +294,7 @@ $taskText
             args = jsonDecode(rawArgs) as Map<String, dynamic>;
           } catch (_) {}
 
-          String result = 'Acción ejecutada.';
+          String result = 'AcciÃ³n ejecutada.';
           switch (name) {
             case 'guardar_memoria':
               final dato = (args['dato'] ?? '').toString().trim();
@@ -320,7 +318,7 @@ $taskText
               executed.add(ok ? 'Pendiente completado' : 'Pendiente no encontrado');
               result = ok
                   ? 'Tarea marcada como completada.'
-                  : 'No encontré una tarea abierta que coincida con "$texto".';
+                  : 'No encontrÃ© una tarea abierta que coincida con "$texto".';
               break;
             case 'consultar_clima':
               final ciudad = (args['ciudad'] ?? 'South Carolina').toString();
@@ -330,7 +328,7 @@ $taskText
             case 'buscar_internet':
               final consulta = (args['consulta'] ?? '').toString();
               result = await PhoneTools.searchWeb(consulta);
-              executed.add('Búsqueda web');
+              executed.add('BÃºsqueda web');
               break;
             case 'llamar_telefono':
               final numero = (args['numero'] ?? '').toString();
@@ -392,7 +390,7 @@ $taskText
                 .toString(),
           );
           return BrainReply(
-            text: content.isNotEmpty ? content : 'Listo, Ivan. Acción completada.',
+            text: content.isNotEmpty ? content : 'Listo, Ivan. AcciÃ³n completada.',
             actionsExecuted: executed,
           );
         }
@@ -402,12 +400,12 @@ $taskText
       return BrainReply(
         text: content.isNotEmpty
             ? content
-            : 'Te escuché, Ivan, pero el servidor no devolvió texto. Intenta otra vez.',
+            : 'Te escuchÃ©, Ivan, pero el servidor no devolviÃ³ texto. Intenta otra vez.',
         actionsExecuted: executed,
       );
     } catch (e) {
       return BrainReply(
-        text: 'Hubo un problema de conexión con NVIDIA. Revisa tu señal e intenta de nuevo.',
+        text: 'Hubo un problema de conexiÃ³n con NVIDIA. Revisa tu seÃ±al e intenta de nuevo.',
         actionsExecuted: executed,
       );
     }
@@ -419,3 +417,4 @@ $taskText
         .trim();
   }
 }
+
