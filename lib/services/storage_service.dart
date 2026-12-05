@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ivania_models.dart';
@@ -12,8 +12,8 @@ class StorageService {
   static const _keyTasks = 'ivania_tasks_v1';
   static const _keyHistory = 'ivania_history_v1';
 
-  static const String defaultFastModel = 'meta/llama-3.3-70b-instruct';
-  static const String defaultDeepModel = 'deepseek-ai/deepseek-r1';
+  static const String defaultFastModel = 'nvidia/nemotron-3.5-lightning-30b-a3b';
+  static const String defaultDeepModel = 'moonshotai/kimi-k3.1-pro';
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage();
 
@@ -127,3 +127,4 @@ class StorageService {
     await prefs.remove(_keyHistory);
   }
 }
+

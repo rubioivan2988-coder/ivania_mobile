@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../services/ivania_brain.dart';
 import '../services/storage_service.dart';
 
@@ -65,7 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _testing = false;
       _status = res == 'OK'
-          ? 'Conexión exitosa con NVIDIA NIM. Ivania lista.'
+          ? 'ConexiÃ³n exitosa con NVIDIA NIM. Ivania lista.'
           : res;
     });
   }
@@ -142,11 +142,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               items: const [
                 DropdownMenuItem(
                   value: StorageService.defaultFastModel,
-                  child: Text('Rápida + Herramientas (Llama 3.3 70B)'),
+                  child: Text('RÃ¡pida + Herramientas (Nemotron 3.5 Lightning)'),
                 ),
                 DropdownMenuItem(
                   value: StorageService.defaultDeepModel,
-                  child: Text('Razonamiento Profundo (DeepSeek R1)'),
+                  child: Text('Razonamiento Profundo (Kimi K3.1 Pro)'),
                 ),
               ],
               onChanged: (v) {
@@ -190,14 +190,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.check_circle_outline),
-            label: Text(_testing ? 'Probando conexión...' : 'Guardar y Probar'),
+            label: Text(_testing ? 'Probando conexiÃ³n...' : 'Guardar y Probar'),
           ),
           if (_status != null) ...[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: _status!.startsWith('Conexión exitosa')
+                color: _status!.startsWith('ConexiÃ³n exitosa')
                     ? const Color(0xFF0B3B2E)
                     : const Color(0xFF3B1518),
                 borderRadius: BorderRadius.circular(10),
@@ -229,3 +229,4 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 }
+
