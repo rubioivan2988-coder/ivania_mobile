@@ -22,6 +22,10 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final _keyCtrl = TextEditingController();
+  final _pcUrlCtrl = TextEditingController();
+  final _pcPinCtrl = TextEditingController();
+  bool _testingPc = false;
+  String? _pcStatus;
   String _model = StorageService.modelAgil;
   bool _autoSpeak = true;
   bool _useNvidiaVoice = true;
@@ -42,6 +46,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final speak = await widget.storage.getAutoSpeak();
     final nvVoice = await widget.storage.getUseNvidiaVoice();
     final rate = await widget.storage.getSpeechRate();
+    final pcUrl = await widget.storage.getPcUrl();
+    final pcPin = await widget.storage.getPcPin();
     if (!mounted) return;
     setState(() {
       _keyCtrl.text = key;
@@ -49,6 +55,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _autoSpeak = speak;
       _useNvidiaVoice = nvVoice;
       _speechRate = rate;
+      _pcUrlCtrl.text = pcUrl;
+      _pcPinCtrl.text = pcPin;
     });
   }
 
@@ -62,6 +70,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await widget.storage.saveAutoSpeak(_autoSpeak);
     await widget.storage.saveUseNvidiaVoice(_useNvidiaVoice);
     await widget.storage.saveSpeechRate(_speechRate);
+    await widget.storage.savePcUrl(_pcUrlCtrl.text.trim());
+    await widget.storage.savePcPin(_pcPinCtrl.text.trim());
     widget.onSettingsChanged();
 
     final res = await widget.brain.testApiKey(_keyCtrl.text.trim(), _model);
@@ -74,9 +84,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
+  Future<void> _testPcBridge() async {
+    setState(() {
+      _testingPc = true;
+      _pcStatus = null;
+    });
+    await widget.storage.savePcUrl(_pcUrlCtrl.text.trim());
+    await widget.storage.savePcPin(_pcPinCtrl.text.trim());
+    final res = await widget.brain.pcBridge.ping(_pcUrlCtrl.text, _pcPinCtrl.text);
+    if (!mounted) return;
+    setState(() {
+      _testingPc = false;
+      _pcStatus = res;
+    });
+  }
+
   @override
   void dispose() {
     _keyCtrl.dispose();
+    _pcUrlCtrl.dispose();
+    _pcPinCtrl.dispose();
     super.dispose();
   }
 
@@ -240,7 +267,71 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
+          const Text(
+            'Puente Remoto con tu PC (Ivania 5.0)',
+            style: TextStyle(
+              color: Color(0xFF34D399),
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _pcUrlCtrl,
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: const Color(0xFF0E1D24),
+              hintText: 'http://192.168.x.x:8765',
+              hintStyle: const TextStyle(color: Colors.white38),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _pcPinCtrl,
+            style: const TextStyle(color: Colors.white),
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: const Color(0xFF0E1D24),
+              hintText: 'PIN de 6 dígitos (sale en tu PC)',
+              hintStyle: const TextStyle(color: Colors.white38),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF10B981),
+              foregroundColor: const Color(0xFF071015),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+            onPressed: _testingPc ? null : _testPcBridge,
+            icon: _testingPc
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.desktop_windows_rounded),
+            label: Text(_testingPc ? 'Conectando al PC...' : 'Probar Puente PC'),
+          ),
+          if (_pcStatus != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: _pcStatus!.startsWith('OK')
+                    ? const Color(0xFF0B3B2E)
+                    : const Color(0xFF3B1518),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(_pcStatus!, style: const TextStyle(color: Colors.white)),
+            ),
+          ],
+          const SizedBox(height: 24),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               foregroundColor: Colors.redAccent,

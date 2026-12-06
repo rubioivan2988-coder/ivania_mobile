@@ -224,6 +224,48 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
+  Future<void> _syncWithPc() async {
+    final data = await _brain.pcBridge.syncWithPc(
+      memories: _memories,
+      tasks: _tasks,
+    );
+    if (!mounted) return;
+    if (data == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Configura el Puente PC en Ajustes primero.')),
+      );
+      return;
+    }
+    final pcMems = (data['memories'] as List<dynamic>? ?? []).map((e) => e.toString()).toList();
+    final pcTasks = (data['tasks'] as List<dynamic>? ?? []);
+    final existingMems = _memories.map((m) => m.text).toSet();
+    for (final m in pcMems) {
+      if (m.trim().isNotEmpty && !existingMems.contains(m.trim())) {
+        _memories.insert(0, MemoryFact(id: DateTime.now().microsecondsSinceEpoch.toString(), text: m.trim()));
+        existingMems.add(m.trim());
+      }
+    }
+    final existingTitles = _tasks.map((t) => t.title.toLowerCase()).toSet();
+    for (final item in pcTasks) {
+      if (item is Map) {
+        final title = (item['titulo'] ?? '').toString().trim();
+        final done = item['hecho'] == true;
+        if (title.isNotEmpty && !existingTitles.contains(title.toLowerCase())) {
+          _tasks.insert(0, TaskItem(id: DateTime.now().microsecondsSinceEpoch.toString(), title: title, done: done));
+          existingTitles.add(title.toLowerCase());
+        }
+      }
+    }
+    await _storage.saveMemories(_memories);
+    await _storage.saveTasks(_tasks);
+    if (mounted) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Memoria y pendientes sincronizados con tu PC.')),
+      );
+    }
+  }
+
   Future<void> _openVisionSheet() async {
     if (_thinking) return;
     final source = await showModalBottomSheet<ImageSource>(
@@ -477,6 +519,8 @@ class _HomeScreenState extends State<HomeScreen>
                   () => _send('Activa protocolo Iron Man ahora'),
                   highlight: true,
                 ),
+                _actionChip('🖥️ Ver PC', () => _send('Revisa la pantalla de mi computadora ahora y dime qué ves')),
+                _actionChip('🔄 Sync PC', _syncWithPc),
                 _actionChip('📷 Leer Foto', _openVisionSheet),
                 _quickChip('Traducir a EN',
                     'Ayúdame a redactar un mensaje profesional en inglés para un cliente de materiales de construcción.'),

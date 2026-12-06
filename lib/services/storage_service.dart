@@ -12,6 +12,8 @@ class StorageService {
   static const _keyMemories = 'ivania_memories_v1';
   static const _keyTasks = 'ivania_tasks_v1';
   static const _keyHistory = 'ivania_history_v1';
+  static const _keyPcUrl = 'ivania_pc_url';
+  static const _keyPcPin = 'ivania_pc_pin';
 
   // Modelos NVIDIA NIM activos y verificados (diciembre 2026)
   static const String modelRayo = 'nvidia/nemotron-3.5-bolt-e4b';
@@ -152,6 +154,24 @@ class StorageService {
       _keyHistory,
       jsonEncode(trimmed.map((e) => e.toJson()).toList()),
     );
+  }
+
+  Future<String> getPcUrl() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getString(_keyPcUrl) ?? '').trim();
+  }
+
+  Future<void> savePcUrl(String url) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyPcUrl, url.trim());
+  }
+
+  Future<String> getPcPin() async {
+    return (await _secure.read(key: _keyPcPin) ?? '').trim();
+  }
+
+  Future<void> savePcPin(String pin) async {
+    await _secure.write(key: _keyPcPin, value: pin.trim());
   }
 
   Future<void> clearHistory() async {

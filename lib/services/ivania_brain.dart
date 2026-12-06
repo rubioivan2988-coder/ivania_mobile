@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../models/ivania_models.dart';
+import 'pc_bridge_service.dart';
 import 'phone_tools.dart';
 import 'storage_service.dart';
 
@@ -28,10 +29,49 @@ class IvaniaBrain {
   ];
 
   final StorageService storage;
+  late final PcBridgeService pcBridge;
 
-  IvaniaBrain(this.storage);
+  IvaniaBrain(this.storage) {
+    pcBridge = PcBridgeService(storage);
+  }
 
   List<Map<String, dynamic>> get _toolsSchema => [
+        {
+          'type': 'function',
+          'function': {
+            'name': 'ver_pantalla_pc',
+            'description':
+                'Captura y analiza en vivo la pantalla de la computadora de escritorio de Ivan a través del Puente PC.',
+            'parameters': {
+              'type': 'object',
+              'properties': {
+                'pregunta': {
+                  'type': 'string',
+                  'description': 'Qué revisar en la pantalla de la computadora'
+                }
+              },
+              'required': ['pregunta'],
+            },
+          },
+        },
+        {
+          'type': 'function',
+          'function': {
+            'name': 'ejecutar_en_pc',
+            'description':
+                'Envía una orden directa a Ivania 5.0 en la computadora de Ivan (abrir programas, limpiar RAM, activar Iron Man en PC, buscar en Biblioteca RAG o ejecutar Blender).',
+            'parameters': {
+              'type': 'object',
+              'properties': {
+                'comando': {
+                  'type': 'string',
+                  'description': 'Orden exacta a ejecutar en la computadora'
+                }
+              },
+              'required': ['comando'],
+            },
+          },
+        },
         {
           'type': 'function',
           'function': {
@@ -358,6 +398,7 @@ Fecha y hora local actual: ${now.toLocal().toString().substring(0, 16)}.
 Personalidad:
 - Habla en español natural, directo, cercano y claro (o en inglés si Ivan te habla en inglés o te pide redactar un mensaje/cotización en inglés).
 - Tus respuestas se leen en voz alta, así que sé concisa (2 a 4 frases claras salvo que Ivan pida un análisis profundo) y evita símbolos raros de Markdown.
+- Si Ivan pide revisar la pantalla de su computadora o ejecutar algo en su PC, USA SIEMPRE ver_pantalla_pc o ejecutar_en_pc.
 - Usa tus herramientas reales cuando Ivan pida recordar algo, anotar/completar pendientes, ver el clima, buscar en internet, llamar, mandar WhatsApp, abrir Maps, abrir una web, activar Protocolo Iron Man o copiar un texto.
 
 Memoria permanente de Ivan:
@@ -429,6 +470,16 @@ $taskText
 
             String result = 'Acción ejecutada.';
             switch (name) {
+              case 'ver_pantalla_pc':
+                final pregunta = (args['pregunta'] ?? 'Describe lo que ves en pantalla.').toString();
+                result = await pcBridge.checkPcScreen(pregunta);
+                executed.add('Pantalla PC revisada');
+                break;
+              case 'ejecutar_en_pc':
+                final comando = (args['comando'] ?? '').toString();
+                result = await pcBridge.runOnPc(comando);
+                executed.add('Orden enviada al PC');
+                break;
               case 'protocolo_iron_man':
                 ironManHit = true;
                 final inv = (args['invitado'] ?? '').toString().trim();
