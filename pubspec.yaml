@@ -1,7 +1,7 @@
 name: ivania_mobile
-description: Ivania Mobile - Asistente personal por voz con NVIDIA NIM, memoria permanente, tareas y acciones reales en Android.
+description: Ivania Mobile 2.0 - Asistente personal con 4 cerebros NVIDIA NIM, voz Magpie 4.0, visión con cámara, memoria y tareas en Android.
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.0.0+2
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -12,6 +12,8 @@ dependencies:
   http: ^1.2.2
   speech_to_text: ^7.0.0
   flutter_tts: ^4.2.0
+  audioplayers: ^6.1.0
+  image_picker: ^1.1.2
   shared_preferences: ^2.3.3
   flutter_secure_storage: ^9.2.2
   url_launcher: ^6.3.1

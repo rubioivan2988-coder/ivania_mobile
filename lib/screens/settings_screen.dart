@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../services/ivania_brain.dart';
 import '../services/storage_service.dart';
 
@@ -22,8 +22,9 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final _keyCtrl = TextEditingController();
-  String _model = StorageService.defaultFastModel;
+  String _model = StorageService.modelAgil;
   bool _autoSpeak = true;
+  bool _useNvidiaVoice = true;
   double _speechRate = 0.52;
   bool _testing = false;
   bool _obscure = true;
@@ -39,12 +40,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final key = await widget.storage.getApiKey();
     final model = await widget.storage.getModel();
     final speak = await widget.storage.getAutoSpeak();
+    final nvVoice = await widget.storage.getUseNvidiaVoice();
     final rate = await widget.storage.getSpeechRate();
     if (!mounted) return;
     setState(() {
       _keyCtrl.text = key;
       _model = model;
       _autoSpeak = speak;
+      _useNvidiaVoice = nvVoice;
       _speechRate = rate;
     });
   }
@@ -57,6 +60,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await widget.storage.saveApiKey(_keyCtrl.text.trim());
     await widget.storage.saveModel(_model);
     await widget.storage.saveAutoSpeak(_autoSpeak);
+    await widget.storage.saveUseNvidiaVoice(_useNvidiaVoice);
     await widget.storage.saveSpeechRate(_speechRate);
     widget.onSettingsChanged();
 
@@ -65,7 +69,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _testing = false;
       _status = res == 'OK'
-          ? 'ConexiÃ³n exitosa con NVIDIA NIM. Ivania lista.'
+          ? 'Conexión exitosa con NVIDIA NIM. Ivania 2.0 lista.'
           : res;
     });
   }
@@ -82,7 +86,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       backgroundColor: const Color(0xFF071015),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0B1820),
-        title: const Text('Ajustes de Ivania'),
+        title: const Text('Ajustes de Ivania 2.0'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -119,7 +123,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 20),
           const Text(
-            'Modo de Inteligencia',
+            'Cerebro NVIDIA NIM (diciembre 2026)',
             style: TextStyle(
               color: Color(0xFF22D3EE),
               fontWeight: FontWeight.bold,
@@ -141,12 +145,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
               style: const TextStyle(color: Colors.white),
               items: const [
                 DropdownMenuItem(
-                  value: StorageService.defaultFastModel,
-                  child: Text('RÃ¡pida + Herramientas (Nemotron 3.5 Lightning)'),
+                  value: StorageService.modelRayo,
+                  child: Text('Rayo — Nemotron 3.5 Bolt E4B'),
                 ),
                 DropdownMenuItem(
-                  value: StorageService.defaultDeepModel,
-                  child: Text('Razonamiento Profundo (Kimi K3.1 Pro)'),
+                  value: StorageService.modelAgil,
+                  child: Text('Ágil — Nemotron 3.5 Lightning 30B (1M)'),
+                ),
+                DropdownMenuItem(
+                  value: StorageService.modelUltra,
+                  child: Text('Ultra — Nemotron 3 Ultra 550B (Razonamiento)'),
+                ),
+                DropdownMenuItem(
+                  value: StorageService.modelTitan,
+                  child: Text('Titán — Mistral Large 4 (1T Multimodal)'),
+                ),
+                DropdownMenuItem(
+                  value: StorageService.modelKimi,
+                  child: Text('Kimi K3.1 Pro (1M Código y 3D)'),
                 ),
               ],
               onChanged: (v) {
@@ -157,15 +173,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 16),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Responder hablando en voz alta (TTS)',
-                style: TextStyle(color: Colors.white)),
-            activeColor: const Color(0xFF22D3EE),
+            title: const Text(
+              'Responder hablando en voz alta',
+              style: TextStyle(color: Colors.white),
+            ),
+            activeTrackColor: const Color(0xFF22D3EE),
             value: _autoSpeak,
             onChanged: (v) => setState(() => _autoSpeak = v),
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Voz neuronal NVIDIA MagpieTTS 4.0',
+              style: TextStyle(color: Colors.white),
+            ),
+            subtitle: const Text(
+              'Respaldo automático a voz del teléfono si no hay señal',
+              style: TextStyle(color: Colors.white54, fontSize: 12),
+            ),
+            activeTrackColor: const Color(0xFF10B981),
+            value: _useNvidiaVoice,
+            onChanged: (v) => setState(() => _useNvidiaVoice = v),
+          ),
           const SizedBox(height: 8),
           Text(
-            'Velocidad de voz: ${(_speechRate * 2).toStringAsFixed(2)}x',
+            'Velocidad voz nativa: ${(_speechRate * 2).toStringAsFixed(2)}x',
             style: const TextStyle(color: Colors.white70),
           ),
           Slider(
@@ -190,14 +222,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.check_circle_outline),
-            label: Text(_testing ? 'Probando conexiÃ³n...' : 'Guardar y Probar'),
+            label: Text(_testing ? 'Probando conexión...' : 'Guardar y Probar'),
           ),
           if (_status != null) ...[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: _status!.startsWith('ConexiÃ³n exitosa')
+                color: _status!.startsWith('Conexión exitosa')
                     ? const Color(0xFF0B3B2E)
                     : const Color(0xFF3B1518),
                 borderRadius: BorderRadius.circular(10),
@@ -216,7 +248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             onPressed: () async {
               await widget.onClearHistory();
-              if (!mounted) return;
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Historial de chat borrado.')),
               );
@@ -229,4 +261,3 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 }
-

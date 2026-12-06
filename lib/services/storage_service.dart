@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ivania_models.dart';
@@ -7,13 +7,30 @@ class StorageService {
   static const _keyApiKey = 'nvidia_api_key';
   static const _keyModel = 'ivania_model';
   static const _keyAutoSpeak = 'ivania_auto_speak';
+  static const _keyUseNvidiaVoice = 'ivania_use_nvidia_voice';
   static const _keySpeechRate = 'ivania_speech_rate';
   static const _keyMemories = 'ivania_memories_v1';
   static const _keyTasks = 'ivania_tasks_v1';
   static const _keyHistory = 'ivania_history_v1';
 
-  static const String defaultFastModel = 'nvidia/nemotron-3.5-lightning-30b-a3b';
-  static const String defaultDeepModel = 'moonshotai/kimi-k3.1-pro';
+  // Modelos NVIDIA NIM activos y verificados (diciembre 2026)
+  static const String modelRayo = 'nvidia/nemotron-3.5-bolt-e4b';
+  static const String modelAgil = 'nvidia/nemotron-3.5-lightning-30b-a3b';
+  static const String modelUltra = 'nvidia/nemotron-3-ultra-550b-a55b';
+  static const String modelTitan = 'mistralai/mistral-large-4-1t-a52b';
+  static const String modelKimi = 'moonshotai/kimi-k3.1-pro';
+  static const String modelVisionVl = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
+
+  static const String defaultFastModel = modelAgil;
+  static const String defaultDeepModel = modelUltra;
+
+  static const List<String> allValidModels = [
+    modelRayo,
+    modelAgil,
+    modelUltra,
+    modelTitan,
+    modelKimi,
+  ];
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage();
 
@@ -27,7 +44,12 @@ class StorageService {
 
   Future<String> getModel() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyModel) ?? defaultFastModel;
+    final saved = prefs.getString(_keyModel) ?? modelAgil;
+    if (!allValidModels.contains(saved)) {
+      await prefs.setString(_keyModel, modelAgil);
+      return modelAgil;
+    }
+    return saved;
   }
 
   Future<void> saveModel(String model) async {
@@ -43,6 +65,16 @@ class StorageService {
   Future<void> saveAutoSpeak(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyAutoSpeak, value);
+  }
+
+  Future<bool> getUseNvidiaVoice() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyUseNvidiaVoice) ?? true;
+  }
+
+  Future<void> saveUseNvidiaVoice(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyUseNvidiaVoice, value);
   }
 
   Future<double> getSpeechRate() async {
@@ -127,4 +159,3 @@ class StorageService {
     await prefs.remove(_keyHistory);
   }
 }
-

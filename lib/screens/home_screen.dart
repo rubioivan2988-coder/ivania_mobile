@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../models/ivania_models.dart';
 import '../services/ivania_brain.dart';
 import '../services/storage_service.dart';
@@ -18,6 +19,7 @@ class _HomeScreenState extends State<HomeScreen>
   final StorageService _storage = StorageService();
   late final IvaniaBrain _brain;
   final VoiceService _voice = VoiceService();
+  final ImagePicker _picker = ImagePicker();
   final TextEditingController _inputCtrl = TextEditingController();
   final ScrollController _scrollCtrl = ScrollController();
 
@@ -31,7 +33,12 @@ class _HomeScreenState extends State<HomeScreen>
   bool _thinking = false;
   bool _autoSpeak = true;
   bool _hasApiKey = false;
+  bool _ironManMode = false;
+  String _activeModel = StorageService.modelAgil;
   String _liveTranscript = '';
+
+  Color get _accent =>
+      _ironManMode ? const Color(0xFFFFB800) : const Color(0xFF22D3EE);
 
   @override
   void initState() {
@@ -46,9 +53,12 @@ class _HomeScreenState extends State<HomeScreen>
 
   Future<void> _bootstrap() async {
     final rate = await _storage.getSpeechRate();
-    await _voice.init(speechRate: rate);
     final key = await _storage.getApiKey();
     final speak = await _storage.getAutoSpeak();
+    final nvVoice = await _storage.getUseNvidiaVoice();
+    final model = await _storage.getModel();
+    await _voice.init(speechRate: rate, nvidiaVoice: nvVoice, apiKey: key);
+
     final mems = await _storage.loadMemories();
     final tasks = await _storage.loadTasks();
     final hist = await _storage.loadHistory();
@@ -57,6 +67,7 @@ class _HomeScreenState extends State<HomeScreen>
     setState(() {
       _hasApiKey = key.isNotEmpty;
       _autoSpeak = speak;
+      _activeModel = model;
       _memories = mems;
       _tasks = tasks;
       _messages = hist;
@@ -65,8 +76,8 @@ class _HomeScreenState extends State<HomeScreen>
     if (_messages.isEmpty) {
       final openCount = tasks.where((t) => !t.done).length;
       final greeting = key.isEmpty
-          ? 'Hola Ivan. Ya estoy en tu teléfono. Toca el ícono de Ajustes arriba a la derecha para pegar tu clave de NVIDIA una sola vez y empezamos.'
-          : 'Hola Ivan. Ivania Mobile en línea. Tienes $openCount pendientes abiertos. Toca el micrófono y dime qué necesitas.';
+          ? 'Hola Ivan. Ya tienes Ivania Mobile 2.0 en tu teléfono. Toca Ajustes arriba a la derecha para pegar tu clave NVIDIA y empezamos.'
+          : 'Hola Ivan. Ivania 2 punto 0 en línea con cuatro cerebros NVIDIA, voz Magpie y visión de cámara. Tienes $openCount pendientes abiertos.';
       _appendMessage(ChatMessage(role: 'assistant', text: greeting));
       if (_autoSpeak) {
         await _voice.speak(greeting);
@@ -77,13 +88,29 @@ class _HomeScreenState extends State<HomeScreen>
   Future<void> _reloadSettings() async {
     final key = await _storage.getApiKey();
     final speak = await _storage.getAutoSpeak();
+    final nvVoice = await _storage.getUseNvidiaVoice();
     final rate = await _storage.getSpeechRate();
+    final model = await _storage.getModel();
     await _voice.setSpeechRate(rate);
+    _voice.updateConfig(nvidiaVoice: nvVoice, apiKey: key);
     if (!mounted) return;
     setState(() {
       _hasApiKey = key.isNotEmpty;
       _autoSpeak = speak;
+      _activeModel = model;
     });
+  }
+
+  Future<void> _switchBrain(String modelId, String label) async {
+    await _storage.saveModel(modelId);
+    if (!mounted) return;
+    setState(() => _activeModel = modelId);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Cerebro activo: $label'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   void _appendMessage(ChatMessage m) {
@@ -92,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollCtrl.hasClients) {
         _scrollCtrl.animateTo(
-          _scrollCtrl.position.maxScrollExtent + 120,
+          _scrollCtrl.position.maxScrollExtent + 140,
           duration: const Duration(milliseconds: 280),
           curve: Curves.easeOut,
         );
@@ -177,13 +204,106 @@ class _HomeScreenState extends State<HomeScreen>
     );
 
     if (!mounted) return;
-    setState(() => _thinking = false);
+    setState(() {
+      _thinking = false;
+      if (reply.ironManActivated) _ironManMode = true;
+    });
 
     if (reply.actionsExecuted.isNotEmpty) {
       _appendMessage(
         ChatMessage(
           role: 'system_action',
           text: 'Acciones: ${reply.actionsExecuted.join(' • ')}',
+        ),
+      );
+    }
+
+    _appendMessage(ChatMessage(role: 'assistant', text: reply.text));
+    if (_autoSpeak) {
+      await _voice.speak(reply.text);
+    }
+  }
+
+  Future<void> _openVisionSheet() async {
+    if (_thinking) return;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: const Color(0xFF0B1820),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Visión IA (Mistral 1T / Nemotron VL)',
+                style: TextStyle(
+                  color: _accent,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: Icon(Icons.camera_alt_rounded, color: _accent),
+                title: const Text('Tomar foto con cámara',
+                    style: TextStyle(color: Colors.white)),
+                subtitle: const Text('Facturas, listas, etiquetas o pantallas',
+                    style: TextStyle(color: Colors.white54, fontSize: 12)),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+              ListTile(
+                leading: Icon(Icons.photo_library_rounded, color: _accent),
+                title: const Text('Elegir foto de la galería',
+                    style: TextStyle(color: Colors.white)),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (source == null) return;
+    final picked = await _picker.pickImage(
+      source: source,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 84,
+    );
+    if (picked == null) return;
+
+    final bytes = await picked.readAsBytes();
+    final typedPrompt = _inputCtrl.text.trim();
+    _inputCtrl.clear();
+
+    await _voice.stopSpeaking();
+    _appendMessage(
+      ChatMessage(
+        role: 'user',
+        text: typedPrompt.isEmpty
+            ? '📷 [Foto enviada para leer / analizar]'
+            : '📷 $typedPrompt',
+      ),
+    );
+    setState(() => _thinking = true);
+
+    final reply = await _brain.analyzeImage(
+      imageBytes: bytes,
+      prompt: typedPrompt,
+    );
+
+    if (!mounted) return;
+    setState(() => _thinking = false);
+
+    if (reply.actionsExecuted.isNotEmpty) {
+      _appendMessage(
+        ChatMessage(
+          role: 'system_action',
+          text: reply.actionsExecuted.join(' • '),
         ),
       );
     }
@@ -245,6 +365,7 @@ class _HomeScreenState extends State<HomeScreen>
     _pulseCtrl.dispose();
     _inputCtrl.dispose();
     _scrollCtrl.dispose();
+    _voice.dispose();
     super.dispose();
   }
 
@@ -263,13 +384,19 @@ class _HomeScreenState extends State<HomeScreen>
               height: 10,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _hasApiKey ? const Color(0xFF10B981) : Colors.amber,
+                color: _ironManMode
+                    ? const Color(0xFFFFB800)
+                    : (_hasApiKey ? const Color(0xFF10B981) : Colors.amber),
               ),
             ),
-            const SizedBox(width: 10),
-            const Text(
-              'Ivania AI',
-              style: TextStyle(fontWeight: FontWeight.bold),
+            const SizedBox(width: 8),
+            Text(
+              _ironManMode ? 'IVANIA // IRON MAN' : 'Ivania 2.0',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: _ironManMode ? const Color(0xFFFFB800) : Colors.white,
+                fontSize: 18,
+              ),
             ),
           ],
         ),
@@ -323,18 +450,38 @@ class _HomeScreenState extends State<HomeScreen>
       ),
       body: Column(
         children: [
-          // Quick chips
-          SizedBox(
-            height: 46,
+          // Selector rápido de 4 cerebros NVIDIA 2026
+          Container(
+            height: 44,
+            color: const Color(0xFF0A151D),
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               children: [
-                _quickChip('Resumen de hoy',
-                    'Dame un resumen rápido de mis pendientes y cómo vamos hoy.'),
+                _brainPill('⚡ Rayo', StorageService.modelRayo, 'Rayo (Bolt E4B)'),
+                _brainPill('🚀 Ágil 30B', StorageService.modelAgil, 'Ágil (Lightning 30B)'),
+                _brainPill('🧠 Ultra 550B', StorageService.modelUltra, 'Ultra (Nemotron 550B)'),
+                _brainPill('🌌 Titán 1T', StorageService.modelTitan, 'Titán (Mistral 1T)'),
+              ],
+            ),
+          ),
+          // Quick chips
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              children: [
+                _actionChip(
+                  '⚡ Iron Man',
+                  () => _send('Activa protocolo Iron Man ahora'),
+                  highlight: true,
+                ),
+                _actionChip('📷 Leer Foto', _openVisionSheet),
+                _quickChip('Traducir a EN',
+                    'Ayúdame a redactar un mensaje profesional en inglés para un cliente de materiales de construcción.'),
                 _quickChip('Clima hoy', '¿Cómo está el clima hoy en South Carolina?'),
-                _quickChip('Mis pendientes', 'Dime mis pendientes abiertos.'),
-                _quickChip('Noticias IA', 'Busca en internet las noticias de hoy sobre inteligencia artificial.'),
+                _quickChip('Pendientes', 'Dime mis pendientes abiertos.'),
               ],
             ),
           ),
@@ -346,10 +493,10 @@ class _HomeScreenState extends State<HomeScreen>
               itemCount: _messages.length + (_thinking ? 1 : 0),
               itemBuilder: (_, idx) {
                 if (_thinking && idx == _messages.length) {
-                  return const Align(
+                  return Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -358,11 +505,11 @@ class _HomeScreenState extends State<HomeScreen>
                             height: 16,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Color(0xFF22D3EE),
+                              color: _accent,
                             ),
                           ),
-                          SizedBox(width: 10),
-                          Text('Ivania está pensando...',
+                          const SizedBox(width: 10),
+                          const Text('Ivania está procesando en NVIDIA...',
                               style: TextStyle(color: Colors.white60)),
                         ],
                       ),
@@ -383,8 +530,7 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                       child: Text(
                         m.text,
-                        style: const TextStyle(
-                            color: Color(0xFF22D3EE), fontSize: 12),
+                        style: TextStyle(color: _accent, fontSize: 12),
                       ),
                     ),
                   );
@@ -396,23 +542,25 @@ class _HomeScreenState extends State<HomeScreen>
                       isUser ? Alignment.centerRight : Alignment.centerLeft,
                   child: Container(
                     constraints: BoxConstraints(
-                      maxWidth: MediaQuery.of(context).size.width * 0.82,
+                      maxWidth: MediaQuery.of(context).size.width * 0.84,
                     ),
                     margin: const EdgeInsets.symmetric(vertical: 5),
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 11),
                     decoration: BoxDecoration(
                       color: isUser
-                          ? const Color(0xFF155E75)
+                          ? (_ironManMode
+                              ? const Color(0xFF4A3106)
+                              : const Color(0xFF155E75))
                           : const Color(0xFF0F2028),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isUser
-                            ? const Color(0xFF22D3EE).withValues(alpha: 0.4)
+                            ? _accent.withValues(alpha: 0.45)
                             : Colors.white12,
                       ),
                     ),
-                    child: Text(
+                    child: SelectableText(
                       m.text,
                       style: const TextStyle(
                         color: Colors.white,
@@ -434,30 +582,32 @@ class _HomeScreenState extends State<HomeScreen>
                 _liveTranscript.isEmpty
                     ? 'Escuchando... habla ahora'
                     : _liveTranscript,
-                style: const TextStyle(
-                    color: Color(0xFF22D3EE), fontStyle: FontStyle.italic),
+                style: TextStyle(
+                  color: _accent,
+                  fontStyle: FontStyle.italic,
+                ),
               ),
             ),
-          // Bottom voice orb + text bar
+          // Bottom voice orb + camera + text bar
           SafeArea(
             top: false,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
               color: const Color(0xFF0B1820),
               child: Row(
                 children: [
                   AnimatedBuilder(
                     animation: _pulseCtrl,
                     builder: (_, child) {
-                      final glow = _listening ? 8.0 + (_pulseCtrl.value * 10) : 0.0;
+                      final glow =
+                          _listening ? 8.0 + (_pulseCtrl.value * 10) : 0.0;
                       return Container(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           boxShadow: _listening
                               ? [
                                   BoxShadow(
-                                    color: const Color(0xFF22D3EE)
-                                        .withValues(alpha: 0.6),
+                                    color: _accent.withValues(alpha: 0.65),
                                     blurRadius: glow,
                                     spreadRadius: 2,
                                   )
@@ -471,21 +621,29 @@ class _HomeScreenState extends State<HomeScreen>
                       onTap: _toggleMic,
                       borderRadius: BorderRadius.circular(32),
                       child: CircleAvatar(
-                        radius: 26,
-                        backgroundColor: _listening
-                            ? Colors.redAccent
-                            : const Color(0xFF22D3EE),
+                        radius: 24,
+                        backgroundColor: _listening ? Colors.redAccent : _accent,
                         child: Icon(
                           _listening ? Icons.stop : Icons.mic,
                           color: _listening
                               ? Colors.white
                               : const Color(0xFF071015),
-                          size: 28,
+                          size: 26,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 6),
+                  IconButton(
+                    tooltip: 'Cámara / Foto Visión IA',
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xFF10222C),
+                      foregroundColor: _accent,
+                    ),
+                    icon: const Icon(Icons.camera_alt_rounded),
+                    onPressed: _openVisionSheet,
+                  ),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: TextField(
                       controller: _inputCtrl,
@@ -498,7 +656,7 @@ class _HomeScreenState extends State<HomeScreen>
                         filled: true,
                         fillColor: const Color(0xFF10222C),
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 12),
+                            horizontal: 14, vertical: 11),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
                           borderSide: BorderSide.none,
@@ -506,7 +664,7 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   IconButton.filled(
                     style: IconButton.styleFrom(
                       backgroundColor: const Color(0xFF10B981),
@@ -524,15 +682,54 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _quickChip(String label, String prompt) {
+  Widget _brainPill(String label, String modelId, String fullLabel) {
+    final selected = _activeModel == modelId;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ChoiceChip(
+        selected: selected,
+        showCheckmark: false,
+        selectedColor: _accent,
+        backgroundColor: const Color(0xFF0F2028),
+        side: BorderSide(
+          color: selected ? _accent : Colors.white24,
+          width: 0.8,
+        ),
+        label: Text(
+          label,
+          style: TextStyle(
+            color: selected ? const Color(0xFF071015) : Colors.white70,
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
+        ),
+        onSelected: (_) => _switchBrain(modelId, fullLabel),
+      ),
+    );
+  }
+
+  Widget _actionChip(String label, VoidCallback onTap, {bool highlight = false}) {
+    final border = highlight ? const Color(0xFFFFB800) : _accent;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ActionChip(
-        backgroundColor: const Color(0xFF0E1D24),
-        side: const BorderSide(color: Color(0xFF22D3EE), width: 0.6),
-        label: Text(label, style: const TextStyle(color: Colors.white, fontSize: 12.5)),
-        onPressed: () => _send(prompt),
+        backgroundColor:
+            highlight ? const Color(0xFF2E2005) : const Color(0xFF0E1D24),
+        side: BorderSide(color: border, width: 0.8),
+        label: Text(
+          label,
+          style: TextStyle(
+            color: highlight ? const Color(0xFFFFB800) : Colors.white,
+            fontSize: 12.5,
+            fontWeight: highlight ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+        onPressed: onTap,
       ),
     );
+  }
+
+  Widget _quickChip(String label, String prompt) {
+    return _actionChip(label, () => _send(prompt));
   }
 }
