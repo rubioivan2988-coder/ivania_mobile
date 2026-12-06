@@ -113,8 +113,7 @@ class _MemoryScreenState extends State<MemoryScreen>
           widget.tasks.isEmpty
               ? const Center(
                   child: Text(
-                    'Sin pendientes. Puedes decirle a Ivania:
-"Anota pendiente: revisar Google Play"',
+                    'Sin pendientes. Puedes decirle a Ivania:\n"Anota pendiente: revisar Google Play"',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white60),
                   ),
@@ -159,8 +158,7 @@ class _MemoryScreenState extends State<MemoryScreen>
           widget.memories.isEmpty
               ? const Center(
                   child: Text(
-                    'Sin recuerdos guardados aún.
-Dile a Ivania: "Recuerda que..."',
+                    'Sin recuerdos guardados aún.\nDile a Ivania: "Recuerda que..."',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white60),
                   ),
