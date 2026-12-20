@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import '../models/ivania_models.dart';
 import '../services/ivania_brain.dart';
 import '../services/storage_service.dart';
+import '../services/phone_tools.dart';
 import '../services/voice_service.dart';
 import 'memory_screen.dart';
 import 'settings_screen.dart';
@@ -83,6 +84,11 @@ class _HomeScreenState extends State<HomeScreen>
         await _voice.speak(greeting);
       }
     }
+  }
+
+  Future<void> _openIvania7Web() async {
+    final url = await _storage.getPcUrl();
+    await PhoneTools.openWeb(url.isEmpty ? StorageService.defaultPcUrl : url);
   }
 
   Future<void> _reloadSettings() async {
@@ -433,7 +439,7 @@ class _HomeScreenState extends State<HomeScreen>
             ),
             const SizedBox(width: 8),
             Text(
-              _ironManMode ? 'IVANIA // IRON MAN' : 'Ivania 2.0',
+              _ironManMode ? 'IVANIA // IRON MAN' : 'Ivania 7.0',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 color: _ironManMode ? const Color(0xFFFFB800) : Colors.white,
@@ -443,6 +449,11 @@ class _HomeScreenState extends State<HomeScreen>
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Abrir Ivania 7.0 (PC)',
+            icon: const Icon(Icons.desktop_windows_rounded, color: Color(0xFF22D3EE)),
+            onPressed: _openIvania7Web,
+          ),
           IconButton(
             tooltip: 'Silenciar voz',
             icon: const Icon(Icons.volume_off_outlined),
@@ -514,6 +525,7 @@ class _HomeScreenState extends State<HomeScreen>
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               children: [
+                _actionChip('Ivania 7.0 PC', _openIvania7Web, highlight: true),
                 _actionChip(
                   '⚡ Iron Man',
                   () => _send('Activa protocolo Iron Man ahora'),

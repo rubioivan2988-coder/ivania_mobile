@@ -23,6 +23,7 @@ class StorageService {
   static const String modelKimi = 'moonshotai/kimi-k3.1-pro';
   static const String modelVisionVl = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 
+  static const String defaultPcUrl = 'http://100.64.200.86:8770';
   static const String defaultFastModel = modelAgil;
   static const String defaultDeepModel = modelUltra;
 
@@ -158,7 +159,8 @@ class StorageService {
 
   Future<String> getPcUrl() async {
     final prefs = await SharedPreferences.getInstance();
-    return (prefs.getString(_keyPcUrl) ?? '').trim();
+    final saved = (prefs.getString(_keyPcUrl) ?? '').trim();
+    return saved.isEmpty ? defaultPcUrl : saved;
   }
 
   Future<void> savePcUrl(String url) async {

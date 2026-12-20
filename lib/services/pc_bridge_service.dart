@@ -19,6 +19,16 @@ class PcBridgeService {
 
   Future<String> ping(String rawUrl, String pin) async {
     final url = _cleanUrl(rawUrl);
+    if (url.isNotEmpty) {
+      try {
+        final h = await http
+            .get(Uri.parse('$url/api/health'))
+            .timeout(const Duration(seconds: 6));
+        if (h.statusCode == 200) {
+          return 'OK: Ivania 7.0 Clase Astra en linea ($url)';
+        }
+      } catch (_) {}
+    }
     if (url.isEmpty || pin.trim().isEmpty) {
       return 'Ingresa la dirección de tu PC (ej. http://192.168.1.50:8765) y el PIN de 6 dígitos.';
     }

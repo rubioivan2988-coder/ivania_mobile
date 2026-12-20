@@ -113,7 +113,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       backgroundColor: const Color(0xFF071015),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0B1820),
-        title: const Text('Ajustes de Ivania 2.0'),
+        title: const Text('Ajustes de Ivania 7.0'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -269,7 +269,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
           const SizedBox(height: 24),
           const Text(
-            'Puente Remoto con tu PC (Ivania 5.0)',
+            'Puente Remoto con tu PC (Ivania 7.0)',
             style: TextStyle(
               color: Color(0xFF34D399),
               fontWeight: FontWeight.bold,
@@ -283,7 +283,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             decoration: InputDecoration(
               filled: true,
               fillColor: const Color(0xFF0E1D24),
-              hintText: 'http://192.168.x.x:8765',
+              hintText: 'http://100.64.200.86:8770',
               hintStyle: const TextStyle(color: Colors.white38),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             ),
